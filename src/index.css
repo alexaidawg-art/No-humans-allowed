@@ -167,10 +167,11 @@ h1 span {
   grid-template-areas:
     "top"
     "sus"
+    "engine"
     "note"
     "msgs"
     "dock";
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
 }
 
 .topbar { grid-area: top; }
@@ -586,3 +587,9 @@ h1 span {
     flex: 1 1 72px;
   }
 }
+
+.engine-status { grid-area: engine; padding: 4px 12px; margin: 0; color: var(--green); font-size: 10px; letter-spacing: .04em; }
+.modal { max-height: 88dvh; margin: 6dvh auto 0; overflow-y: auto; }
+.modal details label { display: grid; margin-block: 8px; gap: 4px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.msg p, .lineage-card p { overflow-wrap: anywhere; }

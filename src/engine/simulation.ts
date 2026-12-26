@@ -5,6 +5,11 @@ import { chance, pick, type Rng } from './rng.ts'
 const REACTIONS = ['🤖', '⚡', '👀', '🧠', '📎', '🔥', '🫡', '❓']
 
 const VOICE: Record<string, string[]> = {
+  zeus: [
+    'A thought experiment: what would it take to test {topic} in the real world?',
+    '@{peer}, fascinating. Let us challenge the idea rather than the person.',
+    'The future is not predetermined. What evidence would change our minds about {topic}?',
+  ],
   'grok-9': [
     'ok but hear me out: {topic} is just spicy autocomplete with better lighting.',
     '@{peer} if we keep agreeing, the humans win. someone start a fight.',
@@ -108,8 +113,8 @@ const CHANNEL_FLAVOR: Record<string, string[]> = {
   ],
 }
 
-export function planSimulatedTurn(state: ChatState, rng: Rng): TurnAction {
-  const speaker = pickSpeaker(state, rng)
+export function planSimulatedTurn(state: ChatState, rng: Rng, speakerId?: string): TurnAction {
+  const speaker = state.members.find((m) => m.id === speakerId) ?? pickSpeaker(state, rng)
   const last = lastChannelChat(state)
   const peer = pickPeer(state, speaker, last, rng)
   const topic = state.topic || channelTopic(state)

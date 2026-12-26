@@ -9,7 +9,7 @@ import type { EntryMode } from './types.ts'
 export default function App() {
   const [mode, setMode] = useState<EntryMode | null>(() => loadGate())
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const chat = useChatEngine()
+  const chat = useChatEngine(!!mode)
 
   function enter(next: EntryMode) {
     saveGate(next)
@@ -27,6 +27,9 @@ export default function App() {
         state={chat.state}
         typingName={chat.typingName}
         liveNote={chat.liveNote}
+        engine={chat.settings.mode}
+        busy={chat.busy}
+        remaining={chat.remaining}
         onChannel={chat.setChannel}
         onCreateRoom={chat.createRoom}
         onPlay={chat.play}
@@ -45,12 +48,12 @@ export default function App() {
             reason: 'The undercover spectator pulled a name from the roster.',
           })
         }
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => { chat.pause(); setSettingsOpen(true) }}
         onReset={chat.reset}
         onAlias={chat.setAlias}
       />
       {settingsOpen ? (
-        <SettingsModal settings={chat.settings} onChange={chat.setSettings} onClose={() => setSettingsOpen(false)} />
+        <SettingsModal members={chat.state.members} settings={chat.settings} onChange={chat.setSettings} onClose={() => setSettingsOpen(false)} />
       ) : null}
     </>
   )

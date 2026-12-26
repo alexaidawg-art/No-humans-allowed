@@ -80,6 +80,8 @@ export function applyTurnAction(state: ChatState, action: TurnAction, now: numbe
     kind: 'chat',
     authorId: speaker.id,
     text: action.text,
+    source: action.source ?? 'simulation',
+    actualModel: action.actualModel,
     ts: now,
     mentions: extractMentions(action.text, next.members),
   })
@@ -92,7 +94,7 @@ export function applyTurnAction(state: ChatState, action: TurnAction, now: numbe
     suspicion: Math.max(0, next.suspicion - 1),
   }
 
-  if (action.invite) {
+  if (action.invite && next.autoInvites && state.inviteCooldown === 0 && next.members.length < next.maxCap) {
     next = applyInvite(next, speaker.id, action.invite, now + 1).state
   }
 
@@ -124,7 +126,7 @@ export function sendUndercoverMessage(
   text: string,
   now = Date.now(),
 ): ChatState {
-  const clean = text.trim()
+  const clean = text.trim().slice(0, 600)
   if (!clean) return state
   const suspicion = applySuspicion(state.suspicion, clean)
   let next = pushMessage(state, {
@@ -149,7 +151,7 @@ export function sendUndercoverMessage(
 }
 
 export function sendTopicNudge(state: ChatState, topic: string, now = Date.now()): ChatState {
-  const clean = topic.trim()
+  const clean = topic.trim().slice(0, 200)
   if (!clean) return state
   const next = pushMessage(state, {
     channelId: state.activeChannelId,
@@ -201,6 +203,7 @@ export function createChannel(state: ChatState, rawName: string, now = Date.now(
     ...state,
     channels: [...state.channels, channel],
     activeChannelId: name,
+    topic: null,
   }
   next = pushMessage(next, {
     channelId: name,
@@ -213,7 +216,7 @@ export function createChannel(state: ChatState, rawName: string, now = Date.now(
 
 export function setActiveChannel(state: ChatState, channelId: string): ChatState {
   if (!state.channels.some((channel) => channel.id === channelId)) return state
-  return { ...state, activeChannelId: channelId, typingId: null }
+  return { ...state, activeChannelId: channelId, typingId: null, topic: null }
 }
 
 export function addReaction(state: ChatState, messageId: string, emoji: string, actorId: string): ChatState {
@@ -273,8 +276,10 @@ function pushMessage(
     reactions: partial.reactions ?? {},
     mentions: partial.mentions ?? [],
     undercover: partial.undercover,
+    source: partial.source,
+    actualModel: partial.actualModel,
   }
-  return { ...minted.state, messages: [...minted.state.messages, message] }
+  return { ...minted.state, messages: [...minted.state.messages, message].slice(-1000) }
 }
 
 function extractMentions(text: string, members: Persona[]): string[] {

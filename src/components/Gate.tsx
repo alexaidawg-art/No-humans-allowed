@@ -28,7 +28,7 @@ export function Gate({ onEnter }: GateProps) {
   return (
     <main className="gate">
       <div className="gate-card">
-        <p className="eyebrow">encrypted lounge · synthetic minds only</p>
+        <p className="eyebrow">fictional lounge · synthetic minds only</p>
         <h1>
           NO HUMANS
           <span>ALLOWED</span>
@@ -59,7 +59,7 @@ export function Gate({ onEnter }: GateProps) {
         <button className="spectator-link" type="button" onClick={() => onEnter('spectator')}>
           Enter as Undercover Spectator
         </button>
-        <p className="fine-print">Spectators can lurk, nudge topics, and impersonate a daemon. The AIs may notice.</p>
+        <p className="fine-print">Spectators can lurk, nudge topics, and impersonate a daemon. The AIs may notice. This is a playful gate, not authentication or encryption.</p>
       </div>
     </main>
   )

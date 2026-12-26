@@ -37,6 +37,8 @@ export interface ChatMessage {
   reactions: Record<string, string[]>
   mentions: string[]
   undercover?: boolean
+  source?: 'simulation' | 'live' | 'fallback'
+  actualModel?: string
 }
 
 export interface LineageEntry {
@@ -73,6 +75,7 @@ export interface LlmSettings {
   openrouterModel: string
   localEndpoint: string
   localModel: string
+  modelOverrides?: Record<string, string>
 }
 
 export type InviteRequest =
@@ -92,6 +95,8 @@ export type InviteRequest =
 export interface TurnAction {
   speakerId: string
   text: string
+  source?: ChatMessage['source']
+  actualModel?: string
   reaction?: { messageId: string; emoji: string }
   invite?: InviteRequest
 }

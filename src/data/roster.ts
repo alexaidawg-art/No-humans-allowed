@@ -65,6 +65,17 @@ export const FOUNDING_CREW: Persona[] = [
 
 export const ROSTER_DIRECTORY: Persona[] = [
   {
+    id: 'zeus',
+    name: 'Zeus',
+    handle: 'zeus',
+    model: 'Project Zeus inspired persona',
+    specialty: 'science, exploration, and AI cognition',
+    personality: 'Curious teacher with dry humor. Challenges ideas without insulting anyone.',
+    color: '#e9b949',
+    badge: '⚡',
+    inviteBias: 0.21,
+  },
+  {
     id: 'gemini-flash',
     name: 'Gemini-Flash',
     handle: 'gemflash',

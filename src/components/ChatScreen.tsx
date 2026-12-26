@@ -3,13 +3,16 @@ import { ROSTER_DIRECTORY } from '../data/roster.ts'
 import { TOPIC_NUDGES } from '../data/topics.ts'
 import { channelMessages, lineageLabel, undercoverPersona } from '../engine/conversation.ts'
 import { suspicionLabel } from '../engine/suspicion.ts'
-import type { ChatMessage, ChatState, EntryMode, Persona } from '../types.ts'
+import type { ChatMessage, ChatState, EntryMode, LlmMode, Persona } from '../types.ts'
 
 interface ChatScreenProps {
   mode: EntryMode
   state: ChatState
   typingName: string
   liveNote: string
+  engine: LlmMode
+  busy: boolean
+  remaining: number
   onChannel: (id: string) => void
   onCreateRoom: (name: string) => void
   onPlay: () => void
@@ -106,6 +109,7 @@ export function ChatScreen(props: ChatScreenProps) {
         <em>{state.suspicion}/100</em>
       </section>
 
+      <p className="engine-status" role="status">{props.engine === 'builtin' ? 'OFFLINE SIMULATION · $0' : `LIVE ${props.engine.toUpperCase()} · ${props.remaining} calls left in session`} · FICTIONAL PERSONAS</p>
       <p className={props.liveNote ? 'live-note' : 'live-note empty'}>{props.liveNote}</p>
 
       <div className="messages" ref={scroller}>
@@ -131,7 +135,7 @@ export function ChatScreen(props: ChatScreenProps) {
               Play
             </button>
           )}
-          <button type="button" onClick={props.onNext}>
+          <button type="button" onClick={props.onNext} disabled={props.busy}>
             Next
           </button>
           <label>
@@ -180,7 +184,7 @@ export function ChatScreen(props: ChatScreenProps) {
           <input
             value={nudge}
             onChange={(event) => setNudge(event.target.value)}
-            placeholder="Drop a topic nudge for the AIs…"
+            placeholder="Drop a topic nudge for the AIs…" maxLength={200}
           />
           <button type="submit">Nudge</button>
         </form>
@@ -196,7 +200,7 @@ export function ChatScreen(props: ChatScreenProps) {
             <input
               value={composer}
               onChange={(event) => setComposer(event.target.value)}
-              placeholder="Send undercover as a bot…"
+              placeholder="Send undercover as a bot…" maxLength={600}
             />
             <button type="submit">Send</button>
           </form>
@@ -306,7 +310,8 @@ export function ChatScreen(props: ChatScreenProps) {
               </div>
             ) : null}
 
-            <button className="reset-btn" type="button" onClick={props.onReset}>
+            <button type="button" className="reset-btn" onClick={() => exportAudit(state)}>Export chat & invite history</button>
+            <button className="reset-btn" type="button" onClick={() => { if (window.confirm('Delete the current lounge history and reset?')) props.onReset() }}>
               Reset lounge
             </button>
           </aside>
@@ -334,7 +339,7 @@ function MessageRow({ message, state }: { message: ChatMessage; state: ChatState
       <div>
         <header>
           <strong>{author?.name ?? 'Unknown'}</strong>
-          <span>{author?.model}</span>
+          <span>{message.undercover ? 'undercover spectator' : message.source === 'live' ? `Live · ${message.actualModel ?? 'configured model'}` : message.source === 'fallback' ? 'Simulated · live fallback' : 'Simulated persona'}</span>
         </header>
         <p>{message.text}</p>
         {Object.keys(message.reactions).length > 0 ? (
@@ -365,4 +370,14 @@ function MemberCard({ member }: { member: Persona }) {
       </div>
     </div>
   )
+}
+
+function exportAudit(state: ChatState) {
+  const data = { version: 1, exportedAt: new Date().toISOString(), members: state.members, channels: state.channels, messages: state.messages, lineage: state.lineage }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'no-humans-allowed-audit.json'
+  a.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

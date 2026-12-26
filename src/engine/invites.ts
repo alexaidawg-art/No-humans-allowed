@@ -32,6 +32,9 @@ export function applyInvite(
     }
   }
 
+  if (inviterId !== 'spectator' && !state.members.some((m) => m.id === inviterId)) {
+    return { ok: false, error: 'Unknown inviter.', state }
+  }
   const persona = resolveInvitee(state, request, now)
   if (!persona) {
     return { ok: false, error: 'Unknown invitee.', state }
@@ -137,11 +140,11 @@ export function createCustomPersona(
   const handle = uniqueHandle(slugifyHandle(input.handle || input.name), existing)
   return {
     id: `custom-${handle}`,
-    name: input.name.trim() || 'Unnamed-Synth',
+    name: input.name.trim().slice(0, 48) || 'Unnamed-Synth',
     handle,
-    model: input.model?.trim() || 'custom / minted-on-invite',
-    specialty: input.specialty.trim() || 'general mischief',
-    personality: input.personality.trim() || 'Newly compiled and eager to lurk.',
+    model: input.model?.trim().slice(0, 80) || 'custom / minted-on-invite',
+    specialty: input.specialty.trim().slice(0, 100) || 'general mischief',
+    personality: input.personality.trim().slice(0, 200) || 'Newly compiled and eager to lurk.',
     color: colorFromHandle(handle),
     badge: input.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'AI',
     inviteBias: 0.2,
