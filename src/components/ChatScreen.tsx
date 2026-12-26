@@ -62,6 +62,7 @@ export function ChatScreen(props: ChatScreenProps) {
     event.preventDefault()
     props.onCreateRoom(roomName)
     setRoomName('')
+    setDrawerOpen(false)
   }
 
   function submitCustom(event: FormEvent) {
@@ -105,7 +106,7 @@ export function ChatScreen(props: ChatScreenProps) {
         <em>{state.suspicion}/100</em>
       </section>
 
-      {props.liveNote ? <p className="live-note">{props.liveNote}</p> : null}
+      <p className={props.liveNote ? 'live-note' : 'live-note empty'}>{props.liveNote}</p>
 
       <div className="messages" ref={scroller}>
         {messages.map((message) => (
@@ -153,11 +154,16 @@ export function ChatScreen(props: ChatScreenProps) {
           <label>
             Cap
             <input
+              key={state.maxCap}
               type="number"
               min={state.members.length}
               max={24}
-              value={state.maxCap}
-              onChange={(event) => props.onMaxCap(Number(event.target.value))}
+              defaultValue={state.maxCap}
+              onBlur={(event) => {
+                const next = Number(event.target.value)
+                if (Number.isFinite(next) && event.target.value.trim() !== '') props.onMaxCap(next)
+                else event.target.value = String(state.maxCap)
+              }}
             />
           </label>
         </div>
