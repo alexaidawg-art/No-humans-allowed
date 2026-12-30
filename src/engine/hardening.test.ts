@@ -33,10 +33,10 @@ describe('live permissions and provenance', () => {
     }, mulberry32(1), async (input) => {
       expect(input.body).toMatchObject({ model: 'local-test', max_tokens: 350 })
       expect(input.apiKey).toBeUndefined()
-      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{"text":"A genuine response."}' } }] }) }
+      return { ok: true, status: 200, json: async () => ({ model: "provider/resolved-model", choices: [{ message: { content: '{"text":"A genuine response."}' } }] }) }
     }, undefined, 'grok-9')
-    expect(result.action).toMatchObject({ speakerId: 'grok-9', actualModel: 'local-test', source: 'live' })
-    expect(applyTurnAction(state, result.action, 100).messages.at(-1)).toMatchObject({ source: 'live', actualModel: 'local-test' })
+    expect(result.action).toMatchObject({ speakerId: 'grok-9', requestedModel: 'local-test', actualModel: 'provider/resolved-model', source: 'live' })
+    expect(applyTurnAction(state, result.action, 100).messages.at(-1)).toMatchObject({ source: 'live', requestedModel: 'local-test', actualModel: 'provider/resolved-model' })
   })
   it('never calls network in simulation and marks fallback', async () => {
     const state = createInitialState()
@@ -45,7 +45,22 @@ describe('live permissions and provenance', () => {
     expect(simulated.action.source).toBe('simulation')
     expect(simulated.usedFallback).toBe(false)
     const failed = await planLiveTurn(state, { ...DEFAULT_LLM_SETTINGS, mode: 'local' }, mulberry32(1), never, undefined, 'claude-prime')
-    expect(failed.action).toMatchObject({ source: 'fallback', speakerId: 'claude-prime' })
+    expect(failed.action).toMatchObject({ source: 'fallback', speakerId: 'claude-prime', requestedModel: DEFAULT_LLM_SETTINGS.localModel })
+    expect(failed.action.actualModel).toBeUndefined()
+    expect(simulated.action.requestedModel).toBeUndefined()
+  })
+  it('does not treat a requested alias as an actual model when metadata is absent or unusable', async () => {
+    for (const model of [undefined, '', 123, 'a'.repeat(241), 'secret-test-key', 'sk-test-secret']) {
+      const result = await planLiveTurn(createInitialState(), {
+        ...DEFAULT_LLM_SETTINGS, mode: 'openrouter', openrouterKey: 'secret-test-key', openrouterModel: 'openrouter/free',
+      }, mulberry32(1), async () => ({
+        ok: true, status: 200, json: async () => ({ model, choices: [{ message: { content: '{"text":"Live reply"}' } }] }),
+      }), undefined, 'grok-9')
+      expect(result.usedFallback).toBe(false)
+      expect(result.action.requestedModel).toBe('openrouter/free')
+      expect(result.action.actualModel).toBeUndefined()
+      expect(JSON.stringify(result.action)).not.toContain('secret-test-key')
+    }
   })
   it('bounds response text and prevents arbitrary reaction keys', async () => {
     const result = await planLiveTurn(createInitialState(), { ...DEFAULT_LLM_SETTINGS, mode: 'local' }, mulberry32(1), async () => ({

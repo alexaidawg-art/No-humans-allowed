@@ -284,7 +284,7 @@ h1 span {
 
 .msg {
   display: grid;
-  grid-template-columns: 42px 1fr;
+  grid-template-columns: 42px minmax(0, 1fr);
   gap: 10px;
   padding: 10px;
   border-left: 3px solid;
@@ -592,4 +592,4 @@ h1 span {
 .modal { max-height: 88dvh; margin: 6dvh auto 0; overflow-y: auto; }
 .modal details label { display: grid; margin-block: 8px; gap: 4px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
-.msg p, .lineage-card p { overflow-wrap: anywhere; }
+.msg header span, .msg p, .lineage-card p { overflow-wrap: anywhere; }

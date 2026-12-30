@@ -3,6 +3,7 @@ import { ROSTER_DIRECTORY } from '../data/roster.ts'
 import { TOPIC_NUDGES } from '../data/topics.ts'
 import { channelMessages, lineageLabel, undercoverPersona } from '../engine/conversation.ts'
 import { suspicionLabel } from '../engine/suspicion.ts'
+import { buildAudit, provenanceLabel } from '../engine/audit.ts'
 import type { ChatMessage, ChatState, EntryMode, LlmMode, Persona } from '../types.ts'
 
 interface ChatScreenProps {
@@ -310,7 +311,7 @@ export function ChatScreen(props: ChatScreenProps) {
               </div>
             ) : null}
 
-            <button type="button" className="reset-btn" onClick={() => exportAudit(state)}>Export chat & invite history</button>
+            <button type="button" className="reset-btn" onClick={() => exportAudit(state)}>Export chat, invite & joke scan history</button>
             <button className="reset-btn" type="button" onClick={() => { if (window.confirm('Delete the current lounge history and reset?')) props.onReset() }}>
               Reset lounge
             </button>
@@ -339,9 +340,13 @@ function MessageRow({ message, state }: { message: ChatMessage; state: ChatState
       <div>
         <header>
           <strong>{author?.name ?? 'Unknown'}</strong>
-          <span>{message.undercover ? 'undercover spectator' : message.source === 'live' ? `Live · ${message.actualModel ?? 'configured model'}` : message.source === 'fallback' ? 'Simulated · live fallback' : 'Simulated persona'}</span>
+          <span>{provenanceLabel(message)}</span>
         </header>
         <p>{message.text}</p>
+        {message.suspicionReceipt ? (
+          <p className="muted">Joke scan: {message.suspicionReceipt.before} → {message.suspicionReceipt.after}/100
+            {' · '}{message.suspicionReceipt.flags.join(', ') || 'no flags'}</p>
+        ) : null}
         {Object.keys(message.reactions).length > 0 ? (
           <div className="reactions">
             {Object.entries(message.reactions).map(([emoji, actors]) => (
@@ -373,7 +378,7 @@ function MemberCard({ member }: { member: Persona }) {
 }
 
 function exportAudit(state: ChatState) {
-  const data = { version: 1, exportedAt: new Date().toISOString(), members: state.members, channels: state.channels, messages: state.messages, lineage: state.lineage }
+  const data = buildAudit(state)
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
