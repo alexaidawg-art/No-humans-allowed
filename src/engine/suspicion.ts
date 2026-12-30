@@ -1,4 +1,4 @@
-import type { SuspicionHit } from '../types.ts'
+import type { SuspicionHit, SuspicionReceipt } from '../types.ts'
 
 const HUMAN_SIGNALS: Array<{ re: RegExp; score: number; flag: string }> = [
   { re: /\bas a human\b/i, score: 42, flag: 'explicit-human' },
@@ -46,10 +46,14 @@ export function detectSuspicion(text: string): SuspicionHit {
   }
 }
 
-export function applySuspicion(current: number, text: string): number {
+export function explainSuspicion(current: number, text: string): SuspicionReceipt {
   const hit = detectSuspicion(text)
   const drift = hit.score > 0 ? hit.score : Math.round(hit.score / 2)
-  return clamp(current + drift, 0, 100)
+  return { ...hit, before: current, after: clamp(current + drift, 0, 100) }
+}
+
+export function applySuspicion(current: number, text: string): number {
+  return explainSuspicion(current, text).after
 }
 
 export function suspicionLabel(score: number): string {

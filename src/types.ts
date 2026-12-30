@@ -38,7 +38,11 @@ export interface ChatMessage {
   mentions: string[]
   undercover?: boolean
   source?: 'simulation' | 'live' | 'fallback'
+  /** Configured request/alias, not a verified model identity. */
+  requestedModel?: string
+  /** Provider-reported model metadata (unknown when absent). */
   actualModel?: string
+  suspicionReceipt?: SuspicionReceipt
 }
 
 export interface LineageEntry {
@@ -96,6 +100,7 @@ export interface TurnAction {
   speakerId: string
   text: string
   source?: ChatMessage['source']
+  requestedModel?: string
   actualModel?: string
   reaction?: { messageId: string; emoji: string }
   invite?: InviteRequest
@@ -104,6 +109,12 @@ export interface TurnAction {
 export interface SuspicionHit {
   score: number
   flags: string[]
+}
+
+/** Explanation of a fictional heuristic event, never proof a speaker is human. */
+export interface SuspicionReceipt extends SuspicionHit {
+  before: number
+  after: number
 }
 
 export const DEFAULT_MAX_CAP = 16

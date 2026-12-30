@@ -15,7 +15,7 @@ import { applyInvite, createCustomPersona } from './invites.ts'
 import { planLiveTurn, type ChatCompletionsClient } from './llm.ts'
 import { mulberry32, type Rng } from './rng.ts'
 import { planSimulatedTurn } from './simulation.ts'
-import { applySuspicion } from './suspicion.ts'
+import { explainSuspicion } from './suspicion.ts'
 
 export function createInitialState(now = Date.now()): ChatState {
   const foundingLineage = FOUNDING_CREW.map((persona) => ({
@@ -81,7 +81,8 @@ export function applyTurnAction(state: ChatState, action: TurnAction, now: numbe
     authorId: speaker.id,
     text: action.text,
     source: action.source ?? 'simulation',
-    actualModel: action.actualModel,
+    requestedModel: action.requestedModel,
+    actualModel: action.source === 'live' ? action.actualModel : undefined,
     ts: now,
     mentions: extractMentions(action.text, next.members),
   })
@@ -128,7 +129,8 @@ export function sendUndercoverMessage(
 ): ChatState {
   const clean = text.trim().slice(0, 600)
   if (!clean) return state
-  const suspicion = applySuspicion(state.suspicion, clean)
+  const suspicionReceipt = explainSuspicion(state.suspicion, clean)
+  const suspicion = suspicionReceipt.after
   let next = pushMessage(state, {
     channelId: state.activeChannelId,
     kind: 'chat',
@@ -136,6 +138,7 @@ export function sendUndercoverMessage(
     text: clean,
     ts: now,
     undercover: true,
+    suspicionReceipt,
     mentions: extractMentions(clean, state.members),
   })
   next = { ...next, suspicion, lastSpeakerId: 'undercover' }
@@ -277,7 +280,9 @@ function pushMessage(
     mentions: partial.mentions ?? [],
     undercover: partial.undercover,
     source: partial.source,
+    requestedModel: partial.requestedModel,
     actualModel: partial.actualModel,
+    suspicionReceipt: partial.suspicionReceipt,
   }
   return { ...minted.state, messages: [...minted.state.messages, message].slice(-1000) }
 }

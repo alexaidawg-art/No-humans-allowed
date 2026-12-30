@@ -33,15 +33,18 @@ export async function planLiveTurn(
     return { action: { ...planSimulatedTurn(state, rng, speakerId), source: 'simulation' }, usedFallback: false }
   }
 
+  const speaker = state.members.find((m) => m.id === speakerId) ?? pickSpeaker(state, rng)
+  let requestedModel = '(unavailable)'
   try {
-    const speaker = state.members.find((m) => m.id === speakerId) ?? pickSpeaker(state, rng)
-    const model = settings.modelOverrides?.[speaker.id]?.trim() || (settings.mode === 'openrouter' ? settings.openrouterModel : settings.localModel)
-    const raw = await requestCompletion(state, settings, speaker.name, model, client, signal)
-    const action = parseModelOutput(raw, speaker.id, state)
-    return { action: { ...action, source: 'live', actualModel: model }, usedFallback: false }
+    const model = (settings.modelOverrides?.[speaker.id]?.trim() || (settings.mode === 'openrouter' ? settings.openrouterModel : settings.localModel)).trim()
+    requestedModel = safeModelId(model, settings.openrouterKey) ?? '(unavailable)'
+    const completion = await requestCompletion(state, settings, speaker.name, model, client, signal)
+    const action = parseModelOutput(completion.text, speaker.id, state)
+    const actualModel = safeModelId(completion.model, settings.openrouterKey)
+    return { action: { ...action, source: 'live', requestedModel, actualModel }, usedFallback: false }
   } catch (error) {
     return {
-      action: { ...planSimulatedTurn(state, rng, speakerId), source: 'fallback' },
+      action: { ...planSimulatedTurn(state, rng, speaker.id), source: 'fallback', requestedModel },
       usedFallback: true,
       error: sanitizeError(error),
     }
@@ -125,7 +128,7 @@ async function requestCompletion(
   model: string,
   client: ChatCompletionsClient,
   signal?: AbortSignal,
-): Promise<string> {
+): Promise<{ text: string; model: unknown }> {
   const url =
     settings.mode === 'openrouter'
       ? 'https://openrouter.ai/api/v1/chat/completions'
@@ -157,11 +160,20 @@ async function requestCompletion(
   }
 
   const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>
+    model?: unknown
+    choices?: Array<{ message?: { content?: unknown } }>
   }
   const content = payload.choices?.[0]?.message?.content
-  if (!content) throw new Error('Live model returned no content.')
-  return content
+  if (typeof content !== 'string' || !content.trim()) throw new Error('Live model returned no content.')
+  return { text: content, model: payload.model }
+}
+
+/** Treat provider metadata as untrusted; never persist a returned credential as a model ID. */
+function safeModelId(value: unknown, key: string): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const id = value.trim()
+  if (!id || id.length > 240 || [...id].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) || (key && id.includes(key)) || /\bsk-[a-z0-9_-]+/i.test(id)) return undefined
+  return id
 }
 
 async function defaultClient(input: {
